@@ -22,10 +22,14 @@ else
 	group_end() { printf '\n'; }
 fi
 
+mode="${SCALANATIVE_MODE:-debug}"
+
 group_start configure
 # first shutdown cleanly and start a new server
 sbt -client shutdown >/dev/null
 sbt -no-colors -Dsbt.log.noformat=true -client 'project scalalsNative'
+sbt -client "set nativeConfig ~= { _.withMode(scala.scalanative.build.Mode(\"$mode\")) }"
+sbt -client 'print nativeConfig'
 group_end
 
 # Mode: {debug, release-fast, release-full, release-size}
