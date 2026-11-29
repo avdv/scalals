@@ -97,7 +97,7 @@
 
           treefmtEval = treefmt-nix.lib.evalModule pkgs ./treefmt.nix;
 
-          zig = pkgs.zig_0_15;
+          zig = pkgs.zig_0_17;
 
           mkShell = pkgs.mkShell.override { stdenv = stdenvNoCC; };
 
