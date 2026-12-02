@@ -198,14 +198,15 @@
               };
 
               buildPhase = ''
-                sbt tpolecatReleaseMode 'project scalalsNative' 'show nativeConfig' ninjaCompile ninja
-                target=$( sbt 'print scalalsNative/target' | tail -n 1 )
+                sbt 'tpolecatReleaseMode ; project scalalsNative ; show nativeConfig ; ninjaCompile ; ninja'
+                # sbt prints some control characters after the output
+                target=$( sbt 'print target' | head -n 1 )
                 ninja -f "$target/build.ninja"
               '';
 
               dontPatchELF = true;
 
-              depsWarmupCommand = "sbt tpolecatDevMode scalalsNative/compile";
+              depsWarmupCommand = "sbt 'tpolecatDevMode ; scalalsNative/compile'";
 
               overrideDepsAttrs = _final: _base: {
                 preInstall = ''
