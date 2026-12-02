@@ -153,7 +153,7 @@ jobs:
           key: zig-${{ fromJson(steps.nix-zig.outputs.env).zig_exe }}
       - run: git branch PR-${{ github.event.number }}
       - name: Test
-        run: sbt tpolecatCiMode 'scalalsNative / test'
+        run: sbt 'tpolecatCiMode ; scalalsNative / test'
       - name: Cross Compile
         run: .github/crosscompile
         env:
