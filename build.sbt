@@ -117,7 +117,7 @@ lazy val scalals =
     .nativeSettings(
       targetTriplet := None,
       libraryDependencies += "io.github.cquiroz" %% "scala-java-time" % "2.11.0",
-      nativeConfig := {
+      nativeConfig := Def.uncached {
         val config = nativeConfig.value
         val nixCFlagsCompile = for
           flags <- sys.env.get("NIX_CFLAGS_COMPILE").toList
