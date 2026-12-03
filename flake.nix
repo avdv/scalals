@@ -188,11 +188,11 @@
 
               env = {
                 SCALANATIVE_MODE = "release-full"; # {debug, release-fast, release-full}
-                SCALANATIVE_LTO = if stdenvNoCC.isLinux then "thin" else "none"; # {none, full, thin}
+                SCALANATIVE_LTO = if stdenvNoCC.hostPlatform.isLinux then "thin" else "none"; # {none, full, thin}
                 XDG_CACHE_HOME = "xdg_cache"; # needed by zig cc for a writable directory
 
                 NIX_CFLAGS_COMPILE =
-                  lib.optionalString (stdenvNoCC.isLinux && stdenvNoCC.isx86_64)
+                  lib.optionalString (stdenvNoCC.hostPlatform.isLinux && stdenvNoCC.hostPlatform.isx86_64)
                     # zig uses -march=native by default
                     "-march=sandybridge";
               };
