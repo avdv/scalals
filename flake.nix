@@ -197,13 +197,15 @@
                     "-march=sandybridge";
               };
 
-              buildPhase = ''
-                echo "$TMPDIR - $HOME - $PWD"
-                sbt 'tpolecatReleaseMode ; project scalalsNative ; show nativeConfig ; ninjaCompile ; ninja'
-                # sbt prints some control characters after the output
-                target=$( sbt 'print target' | head -n 1 )
-                ninja -f "$target/build.ninja"
-              '';
+              buildPhase =
+                lib.optionalString stdenvNoCC.hostPlatform.isDarwin ''
+                  export SBT_GLOBAL_SERVER_DIR="$TMPDIR/sbt_sock.d"
+                ''
+                + ''
+                  sbt --client 'tpolecatReleaseMode ; project scalalsNative ; show nativeConfig ; ninjaCompile ; ninja'
+                  mapfile -n 1 -t targetDir < <(sbt --no-server 'print target')
+                  ninja -f "$targetDir/build.ninja"
+                '';
 
               dontPatchELF = true;
 
@@ -217,7 +219,7 @@
 
               installPhase = ''
                 mkdir --parents $out/bin
-                cp "$(ninja -f "$target/build.ninja" -t targets rule exe)" $out/bin/scalals
+                cp "$(ninja -f "$targetDir/build.ninja" -t targets rule exe)" $out/bin/scalals
               '';
             };
             default = scalals;
