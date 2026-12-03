@@ -198,6 +198,7 @@
               };
 
               buildPhase = ''
+                echo "$TMPDIR - $HOME - $PWD"
                 sbt 'tpolecatReleaseMode ; project scalalsNative ; show nativeConfig ; ninjaCompile ; ninja'
                 # sbt prints some control characters after the output
                 target=$( sbt 'print target' | head -n 1 )
@@ -206,7 +207,7 @@
 
               dontPatchELF = true;
 
-              depsWarmupCommand = "sbt 'tpolecatDevMode ; scalalsNative/compile'";
+              depsWarmupCommand = "sbt --server 'tpolecatDevMode ; scalalsNative/compile'";
 
               overrideDepsAttrs = _final: _base: {
                 preInstall = ''
