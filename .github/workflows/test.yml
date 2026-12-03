@@ -95,7 +95,7 @@ jobs:
           exit 1
       - run: nix flake check
       - run: nix build --print-build-logs
-      - run: nix run
+      - run: nix run . -- -lh
   tests:
     defaults:
       run:
