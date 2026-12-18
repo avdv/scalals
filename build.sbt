@@ -87,7 +87,7 @@ lazy val scalals =
       buildInfoPackage := "de.bley.scalals",
       libraryDependencies ++= Seq(
         "com.github.scopt" %% "scopt" % "4.2.0",
-        "org.scalameta" %% "munit" % "1.3.6" % Test,
+        "org.scalameta" %% "munit" % "1.3.7" % Test,
       ),
     )
     // configure JVM settings
