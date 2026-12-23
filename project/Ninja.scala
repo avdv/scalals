@@ -69,6 +69,9 @@ object Ninja extends AutoPlugin:
   private val nativeLibClass = Class.forName("scala.scalanative.build.NativeLib$")
   private val nativeLibModule = nativeLibClass.getField("MODULE$").get(null)
 
+  /** Name of directory that contains native code: "scala-native" */
+  val nativeCodeDir = "scala-native"
+
   private def makeAccessible(f: java.lang.reflect.Method) =
     f.tap(_.setAccessible(true))
 
@@ -88,8 +91,22 @@ object Ninja extends AutoPlugin:
       initialConfig: Config,
       analysis: ReachabilityAnalysis.Result,
       destPath: Path,
+      descriptor: Option[Descriptor],
   ): Config =
-    configureNativeLibraryMethod.invoke(nativeLibModule, initialConfig, analysis, destPath).asInstanceOf[Config]
+    configureNativeLibraryMethod
+      .invoke(nativeLibModule, initialConfig, analysis, destPath, descriptor)
+      .asInstanceOf[Config]
+
+  private def loadDescriptor(path: Path): Option[Descriptor] =
+    loadDescriptorMethod.invoke(nativeLibModule, path).asInstanceOf[Option[Descriptor]]
+
+  private val loadDescriptorMethod =
+    nativeLibClass
+      .getDeclaredMethod(
+        "loadDescriptor",
+        classOf[Path],
+      )
+      .pipe(makeAccessible)
 
   private val configureNativeLibraryMethod =
     nativeLibClass
@@ -98,6 +115,7 @@ object Ninja extends AutoPlugin:
         classOf[Config],
         classOf[ReachabilityAnalysis.Result],
         classOf[Path],
+        classOf[Option[?]],
       )
       .pipe(makeAccessible)
 
@@ -145,13 +163,16 @@ object Ninja extends AutoPlugin:
             .map { unpackNativeCode }
             .map { destPath =>
               val paths = findNativePaths(destPath)
-              val projConfig = configureNativeLibrary(config, optimized, destPath)
-              addBuildStatements(writer, projConfig, paths)
+              val nativeCodePath = destPath.resolve(nativeCodeDir)
+              val descriptor = loadDescriptor(nativeCodePath)
+              val projConfig = configureNativeLibrary(config, optimized, nativeCodePath, descriptor)
+              val perFileOptions = descriptor.toSeq.flatMap(_.perFileOptions)
+              addBuildStatements(writer, projConfig, paths, nativeCodePath, perFileOptions)
             }
             .flatten
 
           // compile generated ll
-          val llObjectPaths = addBuildStatements(writer, fconfig, generated)
+          val llObjectPaths = addBuildStatements(writer, fconfig, generated, null, Nil)
 
           libObjectPaths ++ llObjectPaths
         end objectPaths
@@ -258,7 +279,7 @@ object Ninja extends AutoPlugin:
         |program = $outpath
         |
         |rule cc
-        |  command = $$clang -std=gnu11 $$cflags $$auxflags -isystem $incdir -c $$in -o $$out
+        |  command = $$clang -std=gnu11 $$cflags $$auxflags $$fileflags -isystem $incdir -c $$in -o $$out
         |  description = compile object file (${config.gc.name} gc, $ltoName lto)
         |
         |rule ll
@@ -266,7 +287,7 @@ object Ninja extends AutoPlugin:
         |  description = compile ll file (${config.gc.name} gc, $ltoName lto)
         |
         |rule cpp
-        |  command = $$clangpp -std=c++11 $$cflags $$auxflags -isystem $incdir -c $$in -o $$out
+        |  command = $$clangpp -std=c++11 $$cflags $$auxflags $$fileflags -isystem $incdir -c $$in -o $$out
         |  description = compile c++ file (${config.gc.name} gc, $ltoName lto)
         |
         |rule exe
@@ -276,7 +297,13 @@ object Ninja extends AutoPlugin:
         |""".stripMargin
   end addRules
 
-  def addBuildStatements(writer: Writer, config: Config, files: Seq[Path]): Seq[Path] =
+  def addBuildStatements(
+      writer: Writer,
+      config: Config,
+      files: Seq[Path],
+      nativeCodePath: Path,
+      perFileOptions: Seq[PerFileOptions],
+  ): Seq[Path] =
     files.map { path =>
       if path.endsWith("windows/time.c") then
         // FIXME patch time.c and remove all #define's and tzset function
@@ -287,6 +314,7 @@ object Ninja extends AutoPlugin:
 
         Files.write(path, lines.toList.asJava, UTF_8)
       end if
+      val fileOptions = PerFileOptions.optionsFor(perFileOptions, nativeCodePath, path)
       val inpath = path.abs
       val outpath = inpath + oExt
       val isCpp = inpath.endsWith(cppExt)
@@ -296,6 +324,8 @@ object Ninja extends AutoPlugin:
       val rule = if isCpp then "cpp" else if isLl then "ll" else "cc"
 
       writer.write(s"build $objPath: $rule $inpath\n")
+
+      if fileOptions.nonEmpty then writer.write(s"  fileflags = ${fileOptions.mkString(" ")}\n")
 
       if config.compileOptions.nonEmpty then
         val filteredOptions = filterCompileOptions(config)
