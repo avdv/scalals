@@ -130,7 +130,9 @@ lazy val scalals =
         yield flag
 
         config
-          .withCompileOptions("-Wall" :: nixCFlagsCompile ++ config.compileOptions)
+          // FIXME remove -fno-sanitize=undefined for scala-native > 0.5.14
+          //       (see https://github.com/scala-native/scala-native/issues/5858)
+          .withCompileOptions("-Wall" :: nixCFlagsCompile ++ config.compileOptions :+ "-fno-sanitize=undefined")
           .withBaseName {
             val target = targetTriplet.value.fold("") { t =>
               val Array(arch, _, os, _) = t.split("-", 4)
@@ -138,7 +140,9 @@ lazy val scalals =
             }
             "scalals" + target
           }
-          .withLinkingOptions(nixCFlagsLink)
+          // FIXME remove -fno-sanitize=undefined for scala-native > 0.5.14
+          //       (see https://github.com/scala-native/scala-native/issues/5858)
+          .withLinkingOptions(nixCFlagsLink :+ "-fno-sanitize=undefined")
           .withMultithreading(Some(false))
           .withTargetTriple(targetTriplet.value)
       },
