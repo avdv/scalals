@@ -168,7 +168,7 @@
               # read the first non-empty string from the VERSION file
               version = builtins.head (builtins.match "[ \n]*([^ \n]+).*" (builtins.readFile ./VERSION));
 
-              depsSha256 = "sha256-sMT/OT1cMJRSTro9dL9546dB31NQTQofL+IU8Iimn2c=";
+              depsSha256 = "sha256-qqV5rSwmkGJBroel9eC/Pl2JYcKdJwss6PpZhWaJ8pE=";
 
               src = filter {
                 root = self;
