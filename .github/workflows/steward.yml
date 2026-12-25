@@ -30,7 +30,7 @@ jobs:
           sed -i'' -e "s,$outputHash,$got," flake.nix
           git diff
       - name: Push changes
-        uses: devops-infra/action-commit-push@f066ea8e19660de57d3d3a4a0b9d294ea2612e20 # v1.5.0
+        uses: devops-infra/action-commit-push@78106b1da751a2b2e4c09d2477c08edfb34cd206 # v1.5.2
         with:
           amend: true
           force: true
