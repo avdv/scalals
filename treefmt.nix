@@ -6,7 +6,17 @@
     actionlint.enable = true;
     nixfmt.enable = true;
     scalafmt.enable = true;
-    shfmt.enable = true;
+    shfmt = {
+      enable = true;
+      includes = [
+        "*.sh"
+        "*.bash"
+        "*.envrc"
+        "*.envrc.*"
+        ".github/crosscompile"
+        ".github/update-hash"
+      ];
+    };
     yamlfmt.enable = true;
   };
 }
