@@ -94,6 +94,7 @@ jobs:
           git push origin "HEAD:$GH_HEAD_REF"
           exit 1
       - run: nix flake check
+      - run: nix fmt -- --ci
       - run: nix build --print-build-logs
       - run: nix run . -- -lh
   tests:
