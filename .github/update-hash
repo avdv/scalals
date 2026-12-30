@@ -3,9 +3,9 @@
 set -eo pipefail
 
 if [ $# -ne 1 ]; then
-  echo 'error: wrong number of arguments' >&2
-  echo "usage: $0 ATTR" >&2
-  exit 1
+    echo 'error: wrong number of arguments' >&2
+    echo "usage: $0 ATTR" >&2
+    exit 1
 fi
 
 attr="$1"
@@ -25,12 +25,13 @@ if output=$( nix build --no-link --print-build-logs ".#${attr}" 2>&1 ); then
 fi
 
 if [[ "$output" != *'error: hash mismatch in fixed-output derivation'* ]]; then
-    echo "build problem: $output" >&2 ; exit 1
+    echo "build problem: $output" >&2
+                                        exit 1
 fi
 
 git restore flake.nix
 
-got=$( sed -ne 's,.*got: *\([^ ]*\),\1,p' <<< "$output" )
+got=$( sed -ne 's,.*got: *\([^ ]*\),\1,p' <<<"$output"  )
 
 if [[ "$outputHash" = "$got" ]]; then
     echo "hash for $attr is the same" >&2
